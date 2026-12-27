@@ -41,11 +41,12 @@
              background: linear-gradient(135deg, var(--db), #2a4d7a); }
   .card .in { padding: 16px; }
   label { display: block; font-size: .8rem; font-weight: 600; margin-bottom: 6px; }
-  input[type=text], input[type=password], input[type=search] {
+  input[type=text], input[type=password], input[type=search], textarea {
     width: 100%; font: inherit; font-size: 16px; padding: 12px 14px;
     border: 1.5px solid var(--rd); border-radius: 10px; background: #fff; color: var(--txt);
   }
-  input:focus { outline: none; border-color: var(--pu); }
+  textarea { display: block; min-height: 132px; line-height: 1.5; resize: vertical; }
+  input:focus, textarea:focus { outline: none; border-color: var(--pu); }
   .row { display: flex; gap: 8px; }
   .row input { flex: 1; min-width: 0; }
   button, .btn {
@@ -58,10 +59,19 @@
   .hint { font-size: .8rem; color: var(--muted); margin-top: 8px; line-height: 1.45; }
   .hint code { background: var(--lg); padding: 1px 5px; border-radius: 4px; }
   ol.steps { padding-left: 20px; font-size: .88rem; line-height: 1.6; margin: 0 0 14px; }
-  .msg { font-size: .85rem; padding: 10px 12px; border-radius: 8px; margin-top: 10px; }
+  .msg { font-size: .85rem; padding: 10px 12px; border-radius: 8px; margin-top: 10px; overflow-wrap: anywhere; }
   .msg.err { background: var(--errbg); color: var(--err); }
-  .job { display: flex; align-items: center; gap: 12px; padding: 12px 0;
-         border-bottom: 1px solid var(--rd); }
+  .msg.ok { background: var(--okbg); color: var(--ok); }
+
+  /* Lijst met meerdere domeinen */
+  #lijstBlok { margin-top: 14px; padding-top: 6px; border-top: 1px solid var(--rd); }
+  #lijstBlok summary { cursor: pointer; font-weight: 600; font-size: .9rem; padding: 8px 0; color: var(--pu); }
+  #lijstForm { padding-top: 6px; }
+  #lijstBtn { margin-top: 10px; }
+  .acties { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .acties button { font-size: .8rem; padding: 9px 12px; }
+
+  .job { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--rd); }
   .job:last-child { border-bottom: 0; }
   .job .d { flex: 1; min-width: 0; }
   .job .n { font-weight: 700; overflow-wrap: anywhere; }
@@ -71,8 +81,10 @@
   .spin { width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0;
           border: 3px solid var(--rd); border-top-color: var(--pu); animation: r 1s linear infinite; }
   .dot { width: 20px; text-align: center; flex-shrink: 0; }
+  .wacht { width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0; border: 3px solid var(--rd); }
   @keyframes r { to { transform: rotate(360deg); } }
   .x { background: none; color: var(--muted); padding: 6px 8px; font-size: 1.1rem; }
+
   .rap { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
          background: none; color: var(--txt); font-weight: 400; padding: 12px 4px;
          border-bottom: 1px solid var(--rd); border-radius: 0; }
@@ -81,9 +93,11 @@
   .rap .t { font-size: .8rem; color: var(--muted); }
   .leeg { color: var(--muted); font-style: italic; font-size: .9rem; }
   .meer { margin-top: 10px; }
+
   footer { text-align: center; font-size: .75rem; color: var(--muted); padding: 8px 16px 24px; }
   footer button { background: none; color: var(--muted); font-weight: 400; font-size: .75rem;
                   text-decoration: underline; padding: 4px; }
+
   /* Rapportviewer */
   #viewer { position: fixed; inset: 0; background: #fff; display: none; flex-direction: column; z-index: 10; }
   #viewer.open { display: flex; }
@@ -99,7 +113,6 @@
 </style>
 </head>
 <body>
-
 <header>
   <img src="logo.png" alt="Innerlink ICT">
   <div class="t">Cloudscan</div>
@@ -130,18 +143,34 @@
       <h2>Nieuwe scan</h2>
       <div class="in">
         <form id="scanForm" class="row" autocomplete="off">
-          <input id="domein" type="text" inputmode="url" autocapitalize="off" autocorrect="off"
-                 spellcheck="false" placeholder="voorbeeld.nl">
+          <input id="domein" type="text" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="voorbeeld.nl">
           <button id="scanBtn" type="submit">Scan</button>
         </form>
-        <div class="hint">Een scan duurt meestal 1–4 minuten. Je mag deze pagina sluiten; je ziet de voortgang terug als je hem weer opent.</div>
+        <div class="hint">Een scan duurt meestal 1 tot 4 minuten. Je mag deze pagina sluiten; je ziet de voortgang terug als je hem weer opent.</div>
         <div id="scanMsg"></div>
+
+        <details id="lijstBlok">
+          <summary>Lijst met meerdere domeinen scannen</summary>
+          <form id="lijstForm" autocomplete="off">
+            <label for="lijst">Eén domein of URL per regel</label>
+            <textarea id="lijst" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="voorbeeld.nl&#10;https://www.voorbeeld2.nl/contact&#10;voorbeeld3.nl"></textarea>
+            <button id="lijstBtn" type="submit" disabled>Scan lijst</button>
+            <div class="hint">Er lopen maximaal 5 scans tegelijk. Staan ze allemaal op Gestart of Bezig, dan mag je deze pagina sluiten. Bij een langere lijst wacht de rest op beurt; daarvoor moet de pagina open blijven.</div>
+            <div id="lijstMsg"></div>
+          </form>
+        </details>
       </div>
     </section>
 
     <section class="card" id="lopendCard" hidden>
       <h2>Lopende scans</h2>
-      <div class="in" id="lopend"></div>
+      <div class="in">
+        <div id="lopend"></div>
+        <div class="acties" id="acties">
+          <button class="sec" id="wachtrijLeeg" type="button">Wachtrij leegmaken</button>
+          <button class="sec" id="klaarWeg" type="button">Afgeronde scans verbergen</button>
+        </div>
+      </div>
     </section>
 
     <section class="card">
@@ -172,14 +201,16 @@
 const REPO = "innerlinkict/innerlink-cloudscan";
 const WORKFLOW = "scan.yml";
 const API = "https://api.github.com/repos/" + REPO;
+const GELIJKTIJDIG = 5; // zoveel scans uit een lijst starten direct; de rest wacht op beurt
 const $ = id => document.getElementById(id);
 
 // localStorage kan ontbreken (privévenster); dan werkt alles alleen tot je de pagina sluit.
 const opslag = {
   get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
-  del(k)    { try { localStorage.removeItem(k); } catch {} },
+  del(k) { try { localStorage.removeItem(k); } catch {} },
 };
+
 let token = opslag.get("cs_token", null);
 
 async function gh(pad, opties = {}) {
@@ -193,14 +224,16 @@ async function gh(pad, opties = {}) {
       ...(opties.headers || {}),
     },
   });
-  if (r.status === 401) { ontkoppel("Token ongeldig of verlopen — koppel opnieuw."); throw new Error("401"); }
+  if (r.status === 401) { ontkoppel("Token ongeldig of verlopen. Koppel opnieuw."); throw new Error("401"); }
   return r;
 }
 
-function esc(s) { return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
 
 function normaliseer(d) {
-  return d.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").split("/")[0].trim();
+  return d.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").split(/[\/?#:]/)[0].trim();
 }
 const DOMEIN_RE = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/;
 
@@ -243,13 +276,18 @@ $("koppelBtn").onclick = async () => {
   }
 };
 
-$("ontkoppel").onclick = () => {
-  if (confirm("Token van dit apparaat verwijderen?")) ontkoppel();
-};
+$("ontkoppel").onclick = () => { if (confirm("Token van dit apparaat verwijderen?")) ontkoppel(); };
 
 // ── Scans starten en volgen ────────────────────────────────────────────────
-let jobs = opslag.get("cs_jobs", []);   // {id, domein, start, runId, status, conclusie, url, rapport}
+let jobs = opslag.get("cs_jobs", []); // {id, domein, start, volg, runId, status, conclusie, url, rapport}
 const bewaarJobs = () => opslag.set("cs_jobs", jobs);
+const nieuwId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+const startScan = (domein, id) => gh(`/actions/workflows/${WORKFLOW}/dispatches`, {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ ref: "main", inputs: { domein, aanvraag: id } }),
+});
 
 $("scanForm").onsubmit = async e => {
   e.preventDefault();
@@ -257,13 +295,9 @@ $("scanForm").onsubmit = async e => {
   if (!DOMEIN_RE.test(domein)) { toon($("scanMsg"), "Dat lijkt geen geldig domein."); return; }
   $("scanBtn").disabled = true;
   toon($("scanMsg"), "");
-  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const id = nieuwId();
   try {
-    const r = await gh(`/actions/workflows/${WORKFLOW}/dispatches`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ref: "main", inputs: { domein, aanvraag: id } }),
-    });
+    const r = await startScan(domein, id);
     if (!r.ok) throw new Error("Starten mislukt (status " + r.status + "). Heeft de token Actions: Read and write?");
     jobs.unshift({ id, domein, start: Date.now(), status: "gestart" });
     bewaarJobs();
@@ -277,35 +311,124 @@ $("scanForm").onsubmit = async e => {
   }
 };
 
+// ── Lijst met domeinen: wachtrij ───────────────────────────────────────────
+function leesLijst() {
+  const goed = [], fout = [];
+  for (const stuk of $("lijst").value.split(/[\s,;]+/).filter(Boolean)) {
+    const d = normaliseer(stuk);
+    if (!DOMEIN_RE.test(d)) fout.push(stuk);
+    else if (!goed.includes(d)) goed.push(d);
+  }
+  return { goed, fout };
+}
+
+function tekenLijstKnop() {
+  const n = leesLijst().goed.length;
+  $("lijstBtn").textContent = n ? `Scan ${n} ${n === 1 ? "domein" : "domeinen"}` : "Scan lijst";
+  $("lijstBtn").disabled = !$("lijst").value.trim();
+}
+$("lijst").oninput = tekenLijstKnop;
+
+$("lijstForm").onsubmit = e => {
+  e.preventDefault();
+  const { goed, fout } = leesLijst();
+  const actief = new Set(jobs.filter(j => j.status !== "completed").map(j => j.domein));
+  const nieuw = goed.filter(d => !actief.has(d));
+  const al = goed.length - nieuw.length;
+  const basis = Date.now() * 1000;
+  jobs = nieuw.map((domein, i) => ({ id: nieuwId(), domein, start: Date.now(), volg: basis + i, status: "wacht" })).concat(jobs);
+  bewaarJobs();
+
+  // Ongeldige regels blijven staan, zodat je ze kunt verbeteren.
+  $("lijst").value = fout.join("\n");
+  tekenLijstKnop();
+  const delen = [];
+  if (nieuw.length) delen.push(`${nieuw.length} ${nieuw.length === 1 ? "domein" : "domeinen"} in de wachtrij gezet.`);
+  if (al) delen.push(`${al} overgeslagen, die ${al === 1 ? "loopt" : "lopen"} al.`);
+  if (fout.length) delen.push(`Geen geldig domein: ${fout.join(", ")}.`);
+  toon($("lijstMsg"), delen.join(" "), fout.length ? "err" : "ok");
+  tekenJobs();
+  if (nieuw.length) pollJobs();
+};
+
+const wachtrij = () => jobs.filter(j => j.status === "wacht").sort((a, b) => a.volg - b.volg);
+
+let bezigMetStarten = false;
+async function startVolgende() {
+  if (bezigMetStarten) return;
+  bezigMetStarten = true;
+  try {
+    while (token) {
+      const lopend = jobs.filter(j => j.status !== "wacht" && j.status !== "completed").length;
+      const j = wachtrij()[0];
+      if (!j || lopend >= GELIJKTIJDIG) return;
+      j.status = "gestart";
+      j.start = Date.now();
+      let r;
+      try {
+        r = await startScan(j.domein, j.id);
+      } catch {
+        j.status = "wacht"; // geen netwerk of token verlopen: later opnieuw
+        return;
+      }
+      if (r.status === 429 || r.status >= 500) { j.status = "wacht"; return; }
+      if (!r.ok) { j.status = "completed"; j.conclusie = "starten mislukt, status " + r.status; }
+      bewaarJobs(); tekenJobs();
+    }
+  } finally {
+    bezigMetStarten = false;
+    bewaarJobs();
+  }
+}
+
+$("wachtrijLeeg").onclick = () => {
+  const n = wachtrij().length;
+  if (!confirm(`${n} ${n === 1 ? "wachtend domein" : "wachtende domeinen"} uit de wachtrij halen?`)) return;
+  jobs = jobs.filter(j => j.status !== "wacht");
+  bewaarJobs(); tekenJobs();
+};
+const isAfgerond = j => j.status === "completed" && (j.conclusie !== "success" || !!j.rapport);
+$("klaarWeg").onclick = () => {
+  jobs = jobs.filter(j => !isAfgerond(j));
+  bewaarJobs(); tekenJobs();
+};
+
 function minuten(ms) {
   const m = Math.floor(ms / 60000), s = Math.floor(ms / 1000) % 60;
   return m ? `${m} min ${s}s` : `${s}s`;
 }
 
 function tekenJobs() {
+  const rij = wachtrij();
   $("lopendCard").hidden = jobs.length === 0;
+  $("wachtrijLeeg").hidden = rij.length === 0;
+  $("klaarWeg").hidden = jobs.filter(isAfgerond).length < 2;
+  $("acties").hidden = $("wachtrijLeeg").hidden && $("klaarWeg").hidden;
   $("lopend").innerHTML = jobs.map(j => {
     let ico = '<div class="spin"></div>', tekst, cls = "", knop = "";
     const duur = minuten(Date.now() - j.start);
     if (j.status === "completed" && j.conclusie === "success") {
       ico = '<div class="dot">✅</div>'; cls = "ok";
-      tekst = j.rapport ? "Klaar" : "Klaar — rapport zoeken…";
+      tekst = j.rapport ? "Klaar" : "Klaar, rapport zoeken…";
       if (j.rapport) knop = `<button data-open="${esc(j.rapport)}">Open</button>`;
     } else if (j.status === "completed") {
       ico = '<div class="dot">❌</div>'; cls = "fout";
       tekst = "Mislukt" + (j.conclusie ? ` (${j.conclusie})` : "");
       if (j.url) knop = `<a class="btn sec" href="${esc(j.url)}" target="_blank" rel="noopener">Log</a>`;
+    } else if (j.status === "wacht") {
+      ico = '<div class="wacht"></div>';
+      tekst = `Wacht op beurt (${rij.indexOf(j) + 1} van ${rij.length})`;
     } else if (j.status === "in_progress") {
       tekst = `Bezig… ${duur}`;
     } else if (j.status === "queued" || j.status === "waiting" || j.status === "pending") {
-      tekst = `In de wachtrij… ${duur}`;
+      tekst = `In de wachtrij bij GitHub… ${duur}`;
     } else {
       tekst = `Gestart… ${duur}`;
     }
-    const klaar = j.status === "completed";
+    const weg = j.status === "completed" || j.status === "wacht";
     return `<div class="job ${cls}">${ico}
       <div class="d"><div class="n">${esc(j.domein)}</div><div class="s">${esc(tekst)}</div></div>
-      ${knop}${klaar ? `<button class="x" data-weg="${esc(j.id)}" aria-label="Verbergen">✕</button>` : ""}
+      ${knop}${weg ? `<button class="x" data-weg="${esc(j.id)}" aria-label="${j.status === "wacht" ? "Uit wachtrij halen" : "Verbergen"}">✕</button>` : ""}
     </div>`;
   }).join("");
 }
@@ -320,43 +443,47 @@ $("lopend").onclick = e => {
 let pollTimer = null;
 async function pollJobs() {
   clearTimeout(pollTimer);
-  const open = jobs.filter(j => j.status !== "completed" || (j.conclusie === "success" && !j.rapport));
+  const actief = jobs.filter(j => j.status !== "completed" || (j.conclusie === "success" && !j.rapport));
+  const open = actief.filter(j => j.status !== "wacht");
   tekenJobs();
-  if (!open.length || !token) return;
+  if (!actief.length || !token) return;
   try {
-    const r = await gh(`/actions/workflows/${WORKFLOW}/runs?event=workflow_dispatch&per_page=50`);
-    const runs = r.ok ? (await r.json()).workflow_runs : [];
-    let nieuwRapport = false;
-    for (const j of open) {
-      const run = runs.find(x => j.runId ? x.id === j.runId : (x.display_title || "").includes(`[${j.id}]`));
-      if (run) {
-        j.runId = run.id; j.status = run.status; j.conclusie = run.conclusion; j.url = run.html_url;
-      } else if (Date.now() - j.start > 5 * 60000 && !j.runId) {
-        j.status = "completed"; j.conclusie = "niet gevonden";
-      }
-      if (j.status === "completed" && j.conclusie === "success" && !j.rapport) nieuwRapport = true;
-    }
-    if (nieuwRapport) {
-      const lijst = await haalRapporten();
+    if (open.length) {
+      const r = await gh(`/actions/workflows/${WORKFLOW}/runs?event=workflow_dispatch&per_page=50`);
+      const runs = r.ok ? (await r.json()).workflow_runs : [];
+      let nieuwRapport = false;
       for (const j of open) {
-        if (j.status === "completed" && j.conclusie === "success" && !j.rapport) {
-          const hit = lijst.find(x => x.domein === j.domein);   // lijst is al nieuwste-eerst
-          if (hit) j.rapport = hit.naam;
+        const run = runs.find(x => j.runId ? x.id === j.runId : (x.display_title || "").includes(`[${j.id}]`));
+        if (run) {
+          j.runId = run.id; j.status = run.status; j.conclusie = run.conclusion; j.url = run.html_url;
+        } else if (Date.now() - j.start > 5 * 60000 && !j.runId) {
+          j.status = "completed"; j.conclusie = "niet gevonden";
         }
+        if (j.status === "completed" && j.conclusie === "success" && !j.rapport) nieuwRapport = true;
       }
-      tekenRapporten();
+      bewaarJobs();
+      if (nieuwRapport) {
+        const lijst = await haalRapporten();
+        for (const j of open) {
+          if (j.status === "completed" && j.conclusie === "success" && !j.rapport) {
+            const hit = lijst.find(x => x.domein === j.domein); // lijst is al nieuwste-eerst
+            if (hit) j.rapport = hit.naam;
+          }
+        }
+        tekenRapporten();
+      }
+      bewaarJobs();
     }
-    bewaarJobs();
   } catch (e) { /* netwerk weg? volgende ronde opnieuw */ }
+  await startVolgende();
   tekenJobs();
+  clearTimeout(pollTimer);
   pollTimer = setTimeout(pollJobs, 8000);
 }
-
 document.addEventListener("visibilitychange", () => { if (!document.hidden && token) { pollJobs(); laadRapporten(); } });
 
 // ── Rapporten ──────────────────────────────────────────────────────────────
 let rapporten = [];
-
 async function haalRapporten() {
   const r = await gh("/contents/rapporten");
   if (r.status === 404) { rapporten = []; return rapporten; }
@@ -365,8 +492,7 @@ async function haalRapporten() {
     .map(f => {
       const m = f.name.match(/^(.+)_(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})\.html$/);
       if (!m) return null;
-      return { naam: f.name, domein: m[1], sleutel: m.slice(2).join(""),
-               datum: `${m[4]}-${m[3]}-${m[2]} ${m[5]}:${m[6]}` };
+      return { naam: f.name, domein: m[1], sleutel: m.slice(2).join(""), datum: `${m[4]}-${m[3]}-${m[2]} ${m[5]}:${m[6]}` };
     })
     .filter(Boolean)
     .sort((a, b) => b.sleutel.localeCompare(a.sleutel));
@@ -387,8 +513,12 @@ function tekenRapporten() {
 }
 
 async function laadRapporten() {
-  try { await haalRapporten(); tekenRapporten(); }
-  catch (e) { if (e.message !== "401") $("rapporten").innerHTML = `<div class="msg err">Rapporten laden mislukt (${esc(e.message)}).</div>`; }
+  try {
+    await haalRapporten();
+    tekenRapporten();
+  } catch (e) {
+    if (e.message !== "401") $("rapporten").innerHTML = `<div class="msg err">Rapporten laden mislukt (${esc(e.message)}).</div>`;
+  }
 }
 
 $("zoek").oninput = () => { toonAantal = 30; tekenRapporten(); };
@@ -399,8 +529,7 @@ $("rapporten").onclick = e => {
 };
 
 // ── Viewer ─────────────────────────────────────────────────────────────────
-let huidig = null;   // {naam, html}
-
+let huidig = null; // {naam, html}
 async function openRapport(naam) {
   huidig = null;
   $("vTitel").textContent = naam.replace(/\.html$/, "");
@@ -409,8 +538,7 @@ async function openRapport(naam) {
   $("viewer").classList.add("open");
   history.pushState({ viewer: true }, "");
   try {
-    const r = await gh("/contents/rapporten/" + encodeURIComponent(naam),
-                       { headers: { Accept: "application/vnd.github.raw+json" } });
+    const r = await gh("/contents/rapporten/" + encodeURIComponent(naam), { headers: { Accept: "application/vnd.github.raw+json" } });
     if (!r.ok) throw new Error("status " + r.status);
     const html = await r.text();
     huidig = { naam, html };
